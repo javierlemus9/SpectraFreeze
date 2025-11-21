@@ -17,3 +17,6 @@ xcuserdata/
 *.o
 *.a
 *.dylib
+
+# Other
+*.filtergraph

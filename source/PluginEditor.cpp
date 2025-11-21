@@ -27,7 +27,7 @@ void SpectraFreezeAudioProcessorEditor::paint (juce::Graphics& g)
     g.setFont (14.0f);
     auto bounds = getLocalBounds();
     bounds.removeFromTop(bounds.getHeight() / 2 + 20);
-    g.drawFittedText ("CMake Build - Day 1", bounds, juce::Justification::centred, 1);
+    g.drawFittedText ("build day 2 - fft analysis", bounds, juce::Justification::centred, 1);
 }
 
 void SpectraFreezeAudioProcessorEditor::resized()

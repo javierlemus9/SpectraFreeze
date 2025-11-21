@@ -1,6 +1,7 @@
 #pragma once
 
 #include <juce_audio_processors/juce_audio_processors.h>
+#include <juce_dsp/juce_dsp.h>
 
 //==============================================================================
 class SpectraFreezeAudioProcessor : public juce::AudioProcessor
@@ -43,6 +44,20 @@ public:
     void setStateInformation (const void* data, int sizeInBytes) override;
 
 private:
-    //==============================================================================
+    
+    static constexpr int fftOrder = 12;
+    static constexpr int fftSize = 1 << fftOrder;
+
+    juce::dsp::FFT forwardFFT { fftOrder };
+    
+    std::array<float, fftSize * 2> fftData { 0 };
+    std::array<float, fftSize / 2> spectrumData { 0 };
+    
+    int fifoIndex = 0;
+    bool nextFFTBlockReady = false;
+    
+    void pushNextSampleIntoFifo(float sample) noexcept;
+    void performFFTAnalysis();
+    
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (SpectraFreezeAudioProcessor)
 };
