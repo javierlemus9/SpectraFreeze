@@ -104,20 +104,18 @@ void SpectraFreezeAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer
     for (auto i = totalNumInputChannels; i < totalNumOutputChannels; ++i)
         buffer.clear (i, 0, buffer.getNumSamples());
 
-    // ===== OUR PROCESSING WILL GO HERE =====
-    
-    // For now, let's add a debug message
+    auto* channelData = buffer.getReadPointer(0);
     auto numSamples = buffer.getNumSamples();
     
-    static int blockCounter = 0;
-    blockCounter++;
-    
-    if (blockCounter % 1000 == 0)
-    {
-        DBG("Processing block #" + juce::String(blockCounter) +
-            " with " + juce::String(numSamples) + " samples");
+    for (int i = 0; i < numSamples; ++i) {
+        pushNextSampleIntoFifo(channelData[i]);
+        
+        if (nextFFTBlockReady) {
+            performFFTAnalysis();
+            nextFFTBlockReady = false;
+        }
     }
-    
+     
     // Audio passes through unchanged for now
 }
 
@@ -143,6 +141,53 @@ void SpectraFreezeAudioProcessor::setStateInformation (const void* data, int siz
 {
     // Restore plugin state here
     juce::ignoreUnused (data, sizeInBytes);
+}
+
+void SpectraFreezeAudioProcessor::pushNextSampleIntoFifo(float sample) noexcept {
+    
+    fftData[fifoIndex] = sample;
+    fifoIndex++;
+    
+    if (fifoIndex == fftSize) {
+        fifoIndex = 0;
+        nextFFTBlockReady = true;
+    }
+    
+}
+
+void SpectraFreezeAudioProcessor::performFFTAnalysis() {
+    
+    juce::dsp::WindowingFunction<float> window(fftSize, juce::dsp::WindowingFunction<float>::hann);
+    window.multiplyWithWindowingTable(fftData.data(), fftSize);
+    
+    forwardFFT.performFrequencyOnlyForwardTransform(fftData.data());
+    
+    for (int bin = 0; bin < fftSize / 2; ++bin) {
+        spectrumData[bin] = fftData[bin];
+    }
+    
+    float maxMagnitude = 0.0f;
+    int maxBin = 0;
+    
+    for (int bin = 1; bin < fftSize / 2; ++bin) {
+        float magnitude = fftData[bin];
+        
+        if (magnitude > maxMagnitude) {
+            maxMagnitude = magnitude;
+            maxBin = bin;
+        }
+    }
+    
+    float frequency = (float)maxBin * getSampleRate() / (float)fftSize;
+    
+    float totalEnergy = 0.0f;
+    
+    for (int bin = 0; bin < fftSize / 2; ++bin) {
+        totalEnergy += spectrumData[bin];
+    }
+    
+    DBG("Loudest Frequency: " + juce::String(frequency, 1) + " Hz (bin " + juce::String(maxBin) + ") | total spectrum energy: " + juce::String(totalEnergy, 0));
+    
 }
 
 //==============================================================================

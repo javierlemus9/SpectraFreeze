@@ -33,6 +33,18 @@ target_sources(SpectraFreeze
     PRIVATE
         source/PluginProcessor.cpp
         source/PluginEditor.cpp
+	source/PluginProcessor.h
+	source/PluginEditor.h
+)
+
+source_group("Source Files" FILES
+	source/PluginProcessor.cpp
+        source/PluginEditor.cpp
+)
+
+source_group("Header Files" FILES
+    source/PluginProcessor.h
+    source/PluginEditor.h
 )
 
 # Link JUCE modules we need
